@@ -1,0 +1,45 @@
+#!/bin/bash
+# Points Formula/hull.rb at a hull release: bin/bump v0.5.0
+# HULL_ARCHIVES is where the tag archives are, for a check against a local one.
+set -euo pipefail
+
+archives="${HULL_ARCHIVES:-https://github.com/nik27/hull/archive/refs/tags}"
+formula="$(cd "$(dirname "$0")/.." && pwd)/Formula/hull.rb"
+
+if [[ $# -ne 1 || ! "$1" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+then
+  echo "usage: bin/bump vX.Y.Z" >&2
+  exit 2
+fi
+version="${1#v}"
+url="${archives}/$1.tar.gz"
+
+if ! grep -q '^  url "' "${formula}"
+then
+  echo "bump: no url line in ${formula}" >&2
+  exit 1
+fi
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "${tmp}"' EXIT
+curl --fail --silent --show-error --location --output "${tmp}/hull.tar.gz" "${url}"
+
+packaged="$(tar -xzOf "${tmp}/hull.tar.gz" "hull-${version}/package.json" |
+  sed -n 's/^[[:space:]]*"version": "\([^"]*\)".*/\1/p')"
+if [[ "${packaged}" != "${version}" ]]
+then
+  echo "bump: package.json in ${url} says ${packaged:-no version}, not ${version}" >&2
+  exit 1
+fi
+
+sha256="$(shasum -a 256 "${tmp}/hull.tar.gz" | cut -d ' ' -f 1)"
+
+# A new version starts again without a revision.
+awk -v url="${url}" -v sha256="${sha256}" '
+  /^  url "/ { printf "  url \"%s\"\n  sha256 \"%s\"\n", url, sha256; next }
+  /^  (sha256|revision) / || /^  # TODO: `bin\/bump / { next }
+  { print }
+' "${formula}" >"${tmp}/hull.rb"
+cat "${tmp}/hull.rb" >"${formula}"
+
+echo "hull ${version} ${sha256}"

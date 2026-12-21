@@ -1,0 +1,55 @@
+# Lints the tap. Once a formula is on the branch, also installs and tests it on macOS and Linux.
+# The weekly run catches what changes under it, such as Homebrew's node leaving the range hull supports.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      formula: ${{ steps.formula.outputs.found }}
+    steps:
+      - uses: Homebrew/actions/setup-homebrew@0b16b605ebbe8881267b416ec353d8c56db035f2 # 2026.12.16.1
+        with:
+          token: ${{ github.token }}
+      - run: test/bump.sh
+      - run: brew style nik27/tap
+      - run: brew audit --strict --tap nik27/tap
+      - id: formula
+        run: |
+          if [[ -f Formula/hull.rb ]]
+          then
+            echo "found=true" >>"${GITHUB_OUTPUT}"
+          fi
+
+  install:
+    needs: lint
+    if: needs.lint.outputs.formula == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: Homebrew/actions/setup-homebrew@0b16b605ebbe8881267b416ec353d8c56db035f2 # 2026.12.16.1
+        with:
+          token: ${{ github.token }}
+      - run: brew install nik27/tap/hull
+      - run: brew test nik27/tap/hull
+      - run: brew audit --strict --online nik27/tap/hull
