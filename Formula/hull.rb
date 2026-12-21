@@ -1,0 +1,33 @@
+class Hull < Formula
+  desc "Run Claude Code on one task, sealed in containers, and get a tested branch"
+  homepage "https://github.com/nik27/hull"
+  url "https://github.com/nik27/hull/archive/refs/tags/v0.5.0.tar.gz"
+  # TODO: `bin/bump v0.5.0` adds the sha256 once the tag is public
+  license "Apache-2.0"
+
+  depends_on "git"
+  depends_on "node"
+
+  def install
+    libexec.install "package.json", "src", "image"
+    (bin/"hull").write <<~SH
+      #!/bin/sh
+      exec "#{formula_opt_bin("node")}/node" "#{libexec}/src/cli/main.ts" "$@"
+    SH
+  end
+
+  def caveats
+    <<~EOS
+      hull needs Docker Engine 28 or later with buildx, running.
+      Runs need ANTHROPIC_API_KEY, or a Claude subscription:
+        https://github.com/nik27/hull#auth
+
+      Check this machine with:
+        hull doctor
+    EOS
+  end
+
+  test do
+    assert_equal "hull #{version}\n", shell_output("#{bin}/hull --version")
+  end
+end
