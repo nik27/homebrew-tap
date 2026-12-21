@@ -6,6 +6,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "${tmp}"' EXIT
 export HULL_ARCHIVES="file://${tmp}/archives"
+export HULL_BUMP_TEST=1
 failed=0
 
 check()
@@ -74,5 +75,7 @@ refuses "a tag without v" 2 1.2.3
 refuses "a tag with a suffix" 2 v1.2.3-rc.1
 refuses "a tag with no archive" 37 v9.9.9
 refuses "another version in package.json" 1 v1.2.4
+export HULL_BUMP_TEST=
+refuses "an archive address that is not https" 1 v1.2.3
 
 exit "${failed}"
