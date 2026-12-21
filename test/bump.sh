@@ -39,12 +39,13 @@ formula()
 # refuses <name> <exit code> <bump arguments...>: that exit code, and the formula is untouched
 refuses()
 {
-  local name="$1" code="$2" before got=0
+  local name="$1" code="$2" before after got=0
   shift 2
   before="$(cat "${tmp}/tap/Formula/hull.rb")"
   "${tmp}/tap/bin/bump" "$@" >"${tmp}/out" 2>&1 || got=$?
   check "${name}: exit code" "${code}" "${got}"
-  check "${name}: formula unchanged" "${before}" "$(cat "${tmp}/tap/Formula/hull.rb")"
+  after="$(cat "${tmp}/tap/Formula/hull.rb")"
+  check "${name}: formula unchanged" "${before}" "${after}"
 }
 
 archive v1.2.3 1.2.3
@@ -60,11 +61,13 @@ end"
 
 formula $'  # TODO: `bin/bump v1.2.3` adds the sha256 once the tag is public\n'
 "${tmp}/tap/bin/bump" v1.2.3 >/dev/null
-check "first bump adds the sha256" "${bumped}" "$(cat "${tmp}/tap/Formula/hull.rb")"
+got="$(cat "${tmp}/tap/Formula/hull.rb")"
+check "first bump adds the sha256" "${bumped}" "${got}"
 
 formula $'  sha256 "old"\n  revision 2\n'
 "${tmp}/tap/bin/bump" v1.2.3 >/dev/null
-check "a later bump replaces the sha256 and drops the revision" "${bumped}" "$(cat "${tmp}/tap/Formula/hull.rb")"
+got="$(cat "${tmp}/tap/Formula/hull.rb")"
+check "a later bump replaces the sha256 and drops the revision" "${bumped}" "${got}"
 
 refuses "no tag" 2
 refuses "a tag without v" 2 1.2.3
