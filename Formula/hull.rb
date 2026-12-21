@@ -2,7 +2,7 @@ class Hull < Formula
   desc "Run Claude Code on one task, sealed in containers, and get a tested branch"
   homepage "https://github.com/nik27/hull"
   url "https://github.com/nik27/hull/archive/refs/tags/v0.5.0.tar.gz"
-  # TODO: `bin/bump v0.5.0` adds the sha256 once the tag is public
+  sha256 "daeb02c6d6fccebf815a45820c4785b9d2e4c7cf5a7623d62a3b4d77b05b62ad"
   license "Apache-2.0"
 
   depends_on "git"
